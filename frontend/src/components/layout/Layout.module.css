@@ -10,7 +10,7 @@
   top: -3rem;
   z-index: 10;
   padding: var(--space-2) var(--space-4);
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: var(--radius);
 }
@@ -20,8 +20,13 @@
 }
 
 .header {
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  color: var(--color-on-walnut);
+  background: var(--color-walnut);
+  border-bottom: 3px solid var(--color-brass);
+}
+
+.header :focus-visible {
+  outline-color: var(--color-brass);
 }
 
 .headerInner {
@@ -38,9 +43,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--font-size-lg);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-text);
+  color: var(--color-on-walnut);
   text-decoration: none;
 }
 
@@ -62,18 +68,23 @@
   flex: 1;
 }
 
+.brand:hover {
+  color: var(--color-on-walnut);
+}
+
 .navLink {
-  color: var(--color-text-muted);
+  color: var(--color-on-walnut-muted);
   font-weight: 600;
   text-decoration: none;
 }
 
 .navLink:hover {
-  color: var(--color-primary);
+  color: var(--color-on-walnut);
 }
 
 .active {
-  color: var(--color-primary);
+  color: var(--color-on-walnut);
+  text-decoration-color: var(--color-brass);
   text-decoration: underline;
   text-underline-offset: 0.4em;
   text-decoration-thickness: 2px;
@@ -81,7 +92,7 @@
 
 .linkButton {
   padding: 0;
-  color: var(--color-text-muted);
+  color: var(--color-on-walnut-muted);
   font-weight: 600;
   background: none;
   border: none;
@@ -89,21 +100,22 @@
 }
 
 .linkButton:hover {
-  color: var(--color-danger);
+  color: var(--color-on-walnut);
+  text-decoration: underline;
 }
 
 .cta {
   padding: var(--space-2) var(--space-4);
-  color: #fff;
-  font-weight: 600;
+  color: var(--color-walnut);
+  font-weight: 700;
   text-decoration: none;
-  background: var(--color-primary);
+  background: var(--color-brass);
   border-radius: var(--radius);
 }
 
 .cta:hover {
-  color: #fff;
-  background: var(--color-primary-hover);
+  color: var(--color-walnut);
+  background: #d6b377;
 }
 
 .main {

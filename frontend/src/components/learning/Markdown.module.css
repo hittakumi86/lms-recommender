@@ -31,8 +31,8 @@
   overflow-x: auto;
   margin: 0 0 var(--space-4);
   padding: var(--space-4);
-  color: #e8edf3;
-  background: #1d2430;
+  color: var(--color-on-walnut);
+  background: var(--color-walnut);
   border-radius: var(--radius);
 }
 

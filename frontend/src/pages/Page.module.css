@@ -67,11 +67,57 @@
 }
 
 .hero {
+  position: relative;
+  min-height: 17rem;
+  margin-bottom: var(--space-8);
   padding: var(--space-12) 0 var(--space-8);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .hero h1 {
-  font-size: 2.25rem;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+/* Decorative bookshelf, on screens wide enough to hold it beside the text. */
+@media (min-width: 66rem) {
+  .hero {
+    padding-right: 25rem;
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 2rem;
+    width: 21rem;
+    height: 13rem;
+    border-bottom: 0.625rem solid var(--color-walnut);
+    --a: var(--color-primary);
+    --b: var(--color-leather);
+    --c: var(--color-mahogany);
+    --d: var(--color-tobacco);
+    --e: var(--color-walnut);
+    --f: var(--color-brass);
+    background:
+      /* brass bands */
+      linear-gradient(var(--f), var(--f)) 1rem 3.75rem / 2.25rem 3px,
+      linear-gradient(var(--f), var(--f)) 6.25rem 2.25rem / 2.75rem 3px,
+      linear-gradient(var(--f), var(--f)) 12.25rem 4.75rem / 1.75rem 3px,
+      linear-gradient(var(--f), var(--f)) 16.75rem 2.75rem / 2.25rem 3px,
+      /* books */ linear-gradient(var(--a), var(--a)) 1rem bottom / 2.25rem 10.5rem,
+      linear-gradient(var(--b), var(--b)) 3.5rem bottom / 1.5rem 9rem,
+      linear-gradient(var(--e), var(--e)) 5.25rem bottom / 0.75rem 11rem,
+      linear-gradient(var(--c), var(--c)) 6.25rem bottom / 2.75rem 12rem,
+      linear-gradient(var(--d), var(--d)) 9.25rem bottom / 1.25rem 8.5rem,
+      linear-gradient(var(--f), var(--f)) 10.75rem bottom / 1.25rem 10rem,
+      linear-gradient(var(--e), var(--e)) 12.25rem bottom / 1.75rem 9.5rem,
+      linear-gradient(var(--b), var(--b)) 14.25rem bottom / 2.25rem 7.75rem,
+      linear-gradient(var(--a), var(--a)) 16.75rem bottom / 2.25rem 11.25rem,
+      linear-gradient(var(--d), var(--d)) 19.25rem bottom / 1rem 9.75rem;
+    background-repeat: no-repeat;
+  }
 }
 
 .heroActions {
@@ -85,14 +131,14 @@
 
 .heroButton {
   padding: var(--space-3) var(--space-6);
-  color: #fff;
+  color: var(--color-on-primary);
   text-decoration: none;
   background: var(--color-primary);
   border-radius: var(--radius);
 }
 
 .heroButton:hover {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-primary-hover);
 }
 

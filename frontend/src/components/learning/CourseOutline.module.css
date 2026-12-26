@@ -79,7 +79,7 @@
 }
 
 .done {
-  color: #fff;
+  color: var(--color-on-primary);
   background: var(--color-success);
 }
 
