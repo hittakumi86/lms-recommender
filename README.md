@@ -4,8 +4,7 @@ Produced by Haitam Zerrif.
 
 A French-language Learning Management System built with **FastAPI**,
 **React** and **MinIO**, with a family of interchangeable recommender
-systems (content-based, collaborative, rule-based and hybrid) and an
-offline evaluation framework.
+systems (content-based, collaborative, rule-based and hybrid).
 
 > The user interface is entirely in French. Code, API, database and
 > technical documentation are in English.
@@ -15,8 +14,7 @@ offline evaluation framework.
 ```
 .
 ├── backend/        FastAPI application (uv project)                 [step 1]
-├── recsys/         recommender-system library (uv package)          [step 9]
-├── frontend/       React + TypeScript + Vite application            [step 5]
+│   └── app/recommenders/   recommendation algorithms     [steps 9-10]├── frontend/       React + TypeScript + Vite application            [step 5]
 ├── scripts/        developer utilities (environment check, storage check)
 ├── docs/           developer guides
 ├── report/         LaTeX technical report (one standalone file per part)
@@ -53,7 +51,7 @@ course ownership. To try the studio, promote an account in
 *Administration → Gérer les utilisateurs*.
 
 Recommendations: learners see *Recommandé pour vous* on their home page and
-*Cours similaires* on each course page. Administrators study the 13
+*Cours similaires* on each course page. Administrators study the 24
 algorithms in **Administration → Algorithmes de recommandation**: read how
 each works and its source code, run it on a made-up learner, and choose the
 one learners get. `make seed` loads 14 published demo courses.
