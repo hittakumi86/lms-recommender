@@ -1,5 +1,7 @@
 # LMS with recommender systems
 
+Produced by Haitam Zerrif.
+
 A French-language Learning Management System built with **FastAPI**,
 **React** and **MinIO**, with a family of interchangeable recommender
 systems (content-based, collaborative, rule-based and hybrid) and an
