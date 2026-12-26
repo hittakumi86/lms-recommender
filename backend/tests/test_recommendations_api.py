@@ -177,7 +177,7 @@ async def test_lab_is_for_administrators(platform: dict[str, Any]) -> None:
     assert (await platform["learner"].get("/api/recommenders")).status_code == 403
     assert (await platform["author"].get("/api/recommenders")).status_code == 403
     body = (await platform["admin"].get("/api/recommenders")).json()
-    assert len(body["algorithms"]) == 13
+    assert len(body["algorithms"]) == 24
     assert [f["id"] for f in body["families"]][:2] == ["baselines", "content"]
     assert body["settings"] == {"algorithm": "tfidf", "parameters": {}, "updated_at": None}
     assert body["model"]["state"] in {"not_installed", "not_prepared"}

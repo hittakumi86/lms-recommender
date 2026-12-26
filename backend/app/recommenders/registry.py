@@ -17,17 +17,29 @@ from . import parameters as p
 from .base import Algorithm
 from .best_rated import BestRated
 from .bm25 import BM25
+from .co_enrolment import CoEnrolment
 from .embeddings import Embeddings
 from .embeddings_mmr import EmbeddingsMMR
 from .hybrid_content_mmr import HybridContentMMR
+from .hybrids import (
+    AdaptiveHybrid,
+    CascadeHybrid,
+    MixedHybrid,
+    RRFHybrid,
+    SwitchingHybrid,
+    WeightedHybrid,
+)
+from .item_knn import ItemKNN
 from .jaccard import Jaccard
 from .lsa import LSA
 from .newest import Newest
 from .popular import Popular
 from .random_baseline import RandomBaseline
+from .rules import LevelRules, Progression
 from .tfidf import Tfidf
 from .tfidf_mmr import TfidfMMR
 from .trending import Trending
+from .user_knn import UserKNN
 
 FamilyId = Literal["baselines", "content", "collaborative", "rules", "hybrid"]
 
@@ -54,14 +66,18 @@ FAMILIES: tuple[Family, ...] = (
     Family(
         "collaborative",
         "Filtrage collaboratif",
-        "Apprendre des choix des autres apprenants. Étape 10.",
+        "Apprendre des choix des autres apprenants : voisinage entre apprenants ou entre cours.",
     ),
     Family(
         "rules",
         "Règles pédagogiques",
-        "Filtrer et ordonner selon le niveau, les prérequis, la progression. Étape 10.",
+        "Filtrer et ordonner selon le niveau, les prérequis et la progression.",
     ),
-    Family("hybrid", "Hybrides", "Combiner plusieurs familles. Étape 10."),
+    Family(
+        "hybrid",
+        "Hybrides",
+        "Combiner le contenu, les choix des autres apprenants et la popularité.",
+    ),
 )
 
 _ROOT = Path(__file__).resolve().parent
@@ -92,6 +108,42 @@ class Spec:
 
 
 _VECTOR_SOURCES = ("vectors.py", "base.py")
+_CF_ENGINE = p.choice(
+    "Moteur collaboratif",
+    "Implicite : cours suivis par les mêmes apprenants. Les KNN prédisent une note.",
+    "implicit",
+    {"implicit": "Implicite (co-inscriptions)", "item_knn": "Item-KNN", "user_knn": "User-KNN"},
+)
+
+_POPULARITY_WEIGHT = p.number(
+    "Poids de la popularité", "Part réservée à la popularité.", 0.1, 0.0, 1.0
+)
+
+_HYBRID_SOURCES = ("hybrids.py", "engines.py", "fusion.py")
+
+_LEARNER_LEVEL = p.choice(
+    "Niveau de l’apprenant",
+    "Celui du compte par défaut ; dans le laboratoire, choisissez-en un pour essayer.",
+    "profile",
+    {
+        "profile": "Celui du profil",
+        "beginner": "Débutant",
+        "intermediate": "Intermédiaire",
+        "advanced": "Avancé",
+    },
+)
+
+#: Shared by the neighbourhood methods; defaults are those of the course script.
+_NEIGHBOURHOOD = {
+    "k": p.integer("Voisins k", "Nombre de voisins retenus au plus.", 3, 1, 50),
+    "min_support": p.integer(
+        "Support minimum", "Nombre de cours (ou d’apprenants) en commun exigé.", 2, 1, 20
+    ),
+    "shrinkage": p.number(
+        "λ (atténuation)", "Plus λ est grand, plus un petit support est pénalisé.", 2.0, 0.0, 50.0
+    ),
+}
+
 _MMR = {"lambda": p.MMR_LAMBDA, "candidate_pool": p.MMR_POOL}
 
 SPECS: tuple[Spec, ...] = (
@@ -406,6 +458,251 @@ SPECS: tuple[Spec, ...] = (
         sources=("hybrid_content_mmr.py", "tfidf.py", "embeddings.py", "mmr.py", "vectors.py"),
         semantic=True,
         original=True,
+    ),
+    # --- Collaborative filtering (course, chapter 4) ----------------------------------
+    Spec(
+        "user_knn",
+        "User-KNN (apprenants voisins)",
+        "collaborative",
+        "Prédire une note à partir des apprenants qui notent comme vous.",
+        (
+            "Déduire une note de 1 à 5 par apprenant et par cours (suivi, terminé, favori, "
+            "avis « Utile ? »).",
+            "Comparer l’apprenant aux autres sur leurs cours communs (Pearson ou cosinus).",
+            "Atténuer les similarités peu soutenues et garder les poids positifs.",
+            "Prédire avec les k voisins les plus proches qui ont noté le cours.",
+        ),
+        "r̂(u,i) = μ_u + Σ s̃(u,v)·(r_vi − μ_v) / Σ s̃(u,v) ; s̃ = n/(n+λ)·s",
+        (
+            "Démarrage à froid : rien sans historique.",
+            "Pearson est indéfini quand toutes les notes communes sont égales.",
+        ),
+        UserKNN(),
+        {
+            "similarity": p.choice(
+                "Similarité",
+                "Pearson centre les notes sur les cours communs.",
+                "pearson",
+                {"pearson": "Pearson", "cosine": "Cosinus"},
+            ),
+            **_NEIGHBOURHOOD,
+        },
+        sources=("user_knn.py", "neighbourhood.py", "ratings.py"),
+    ),
+    Spec(
+        "item_knn",
+        "Item-KNN (cours voisins)",
+        "collaborative",
+        "Des cours notés de la même façon par les apprenants que ceux que vous avez appréciés.",
+        (
+            "Centrer les notes de chaque apprenant sur sa moyenne.",
+            "Calculer le cosinus entre deux cours sur les apprenants qui ont noté les deux.",
+            "Atténuer selon le support et garder les k cours de l’historique les plus proches.",
+            "Prédire la note à partir de vos écarts à votre moyenne.",
+        ),
+        "r̂(u,i) = μ_u + Σ s̃(i,j)·(r_uj − μ_u) / Σ s̃(i,j)",
+        (
+            "Un nouveau cours sans notes n’est jamais recommandé.",
+            "Avec un seul voisin, son poids s’annule : la prédiction est fragile.",
+        ),
+        ItemKNN(),
+        {
+            "similarity": p.choice(
+                "Similarité",
+                "Le cosinus ajusté retire la moyenne de chaque apprenant.",
+                "adjusted_cosine",
+                {"adjusted_cosine": "Cosinus ajusté", "cosine": "Cosinus"},
+            ),
+            **_NEIGHBOURHOOD,
+        },
+        sources=("item_knn.py", "neighbourhood.py", "ratings.py"),
+    ),
+    Spec(
+        "co_enrolment",
+        "Cours suivis ensemble (implicite)",
+        "collaborative",
+        "Les cours que suivent les mêmes apprenants, sans aucune note.",
+        (
+            "Former pour chaque cours l’ensemble de ses apprenants.",
+            "Comparer ces ensembles (Jaccard ou cosinus binaire).",
+            "Additionner les similarités avec les cours de votre historique.",
+        ),
+        "J(i,j) = |U_i ∩ U_j| / |U_i ∪ U_j|",
+        (
+            "Favorise les cours populaires, surtout avec le cosinus binaire.",
+            "Une co-inscription n’est ni une satisfaction ni une causalité.",
+        ),
+        CoEnrolment(),
+        {
+            "similarity": p.choice(
+                "Similarité",
+                "Jaccard rapporte le nombre commun à l’union des apprenants.",
+                "jaccard",
+                {"jaccard": "Jaccard", "cosine": "Cosinus binaire"},
+            ),
+            **_NEIGHBOURHOOD,
+        },
+        sources=("co_enrolment.py", "neighbourhood.py"),
+    ),
+    # --- Hybrids (course, chapter 7) --------------------------------------------------
+    Spec(
+        "hybrid_weighted",
+        "Pondéré (contenu + collaboratif)",
+        "hybrid",
+        "Une moyenne pondérée des scores du contenu, du collaboratif et de la popularité.",
+        (
+            "Calculer un score par source pour chaque cours candidat.",
+            "Normaliser chaque source entre 0 et 1 (min-max).",
+            "Faire la moyenne pondérée des seules sources qui ont un score.",
+        ),
+        "S = Σ a_m·w_m·s̃_m / Σ a_m·w_m",
+        (
+            "Les poids se règlent sur des données de validation.",
+            "Un score normalisé n’est pas une probabilité.",
+        ),
+        WeightedHybrid(),
+        {
+            "alpha": p.number(
+                "α (part collaborative)", "0 : contenu seul ; 1 : collaboratif seul.", 0.5, 0.0, 1.0
+            ),
+            "popularity_weight": _POPULARITY_WEIGHT,
+            "cf_engine": _CF_ENGINE,
+        },
+        sources=_HYBRID_SOURCES,
+    ),
+    Spec(
+        "hybrid_adaptive",
+        "Adaptatif (selon l’historique)",
+        "hybrid",
+        "Plus l’historique est long, plus le collaboratif compte.",
+        (
+            "Compter les cours de l’historique, n.",
+            "Calculer g(n) = n / (n + τ).",
+            "Répartir le poids entre contenu (1 − g) et collaboratif (g).",
+        ),
+        "g(n) = n/(n+τ) ; w_CF = 0,9·g ; w_contenu = 0,9·(1−g) ; w_pop = 0,1",
+        ("τ est un choix à valider.", "Le nombre de cours ne dit pas leur diversité."),
+        AdaptiveHybrid(),
+        {
+            "tau": p.number(
+                "τ", "Historique pour lequel les deux sources pèsent autant.", 5.0, 0.1, 50.0
+            ),
+            "popularity_weight": _POPULARITY_WEIGHT,
+            "cf_engine": _CF_ENGINE,
+        },
+        sources=_HYBRID_SOURCES,
+    ),
+    Spec(
+        "hybrid_switching",
+        "Commutation (switching)",
+        "hybrid",
+        "Le contenu pour un historique court, le collaboratif ensuite.",
+        (
+            "Compter les cours de l’historique.",
+            "Sous le seuil, classer par le contenu ; sinon par le collaboratif.",
+            "Remplacer un score manquant par la popularité.",
+        ),
+        "moteur = contenu si n < seuil, sinon collaboratif",
+        ("La liste peut changer brusquement au passage du seuil.",),
+        SwitchingHybrid(),
+        {
+            "threshold": p.integer(
+                "Seuil", "Cours nécessaires pour passer au collaboratif.", 5, 1, 50
+            ),
+            "cf_engine": _CF_ENGINE,
+        },
+        sources=_HYBRID_SOURCES,
+    ),
+    Spec(
+        "hybrid_cascade",
+        "Cascade (contenu puis collaboratif)",
+        "hybrid",
+        "Le contenu retient des candidats, le collaboratif les reclasse.",
+        (
+            "Retenir les N meilleurs cours selon le contenu.",
+            "Les reclasser par le score collaboratif.",
+            "Garder après eux, dans l’ordre du contenu, ceux sans score collaboratif.",
+        ),
+        "ordre = tri_CF(top_N(contenu))",
+        ("Un cours écarté à la première étape ne peut pas revenir.",),
+        CascadeHybrid(),
+        {
+            "candidate_pool": p.integer("Candidats N", "Cours retenus par le contenu.", 10, 1, 200),
+            "cf_engine": _CF_ENGINE,
+        },
+        sources=_HYBRID_SOURCES,
+    ),
+    Spec(
+        "hybrid_rrf",
+        "Fusion des rangs (RRF)",
+        "hybrid",
+        "Fusionner deux classements par les rangs, sans comparer les scores.",
+        (
+            "Établir la liste du contenu et la liste collaborative.",
+            "Ajouter 1 / (k + rang) pour chaque liste qui contient le cours.",
+            "Trier par cette somme.",
+        ),
+        "RRF(i) = Σ_m 1 / (k + r_m(i))",
+        ("L’écart entre deux scores est perdu : seul le rang compte.",),
+        RRFHybrid(),
+        {
+            "rrf_k": p.number("k", "Amortit l’avantage des premiers rangs.", 60.0, 0.0, 200.0),
+            "depth": p.integer("Profondeur", "Cours pris dans chaque liste.", 5, 1, 100),
+            "cf_engine": _CF_ENGINE,
+        },
+        sources=_HYBRID_SOURCES,
+    ),
+    Spec(
+        "hybrid_mixed",
+        "Présentation mixte",
+        "hybrid",
+        "Les deux listes présentées ensemble, en alternance, avec leur origine.",
+        (
+            "Établir la liste du contenu et la liste collaborative.",
+            "Prendre alternativement un cours dans chacune, sans doublon.",
+        ),
+        "liste = alternance(contenu, collaboratif)",
+        ("Aucun score commun : l’ordre traduit l’alternance, pas la pertinence.",),
+        MixedHybrid(),
+        {"cf_engine": _CF_ENGINE},
+        sources=_HYBRID_SOURCES,
+    ),
+    # --- Pedagogical rules -----------------------------------------------------------
+    Spec(
+        "level_rules",
+        "Niveau et prérequis",
+        "rules",
+        "Écarter les cours trop avancés, puis privilégier le bon niveau et vos thèmes.",
+        (
+            "Ouvrir un cours si le niveau précédent est terminé dans son thème, ou déclaré.",
+            "Noter l’adéquation au niveau visé (1, 0,5 ou 0).",
+            "Ajouter 1 si le thème est déjà suivi et 1 s’il rejoint un intérêt.",
+            "À égalité, le cours le plus suivi d’abord.",
+        ),
+        "ouvert si L ≤ max(1, déclaré, terminé + 1) ; score = niveau + thème + intérêt",
+        (
+            "Sans liste de prérequis, le thème et le niveau en tiennent lieu.",
+            "Des règles fixes : elles n’apprennent rien des données.",
+        ),
+        LevelRules(),
+        {"learner_level": _LEARNER_LEVEL},
+        sources=("rules.py",),
+    ),
+    Spec(
+        "progression",
+        "Progression par thème",
+        "rules",
+        "La suite logique des thèmes que vous avez commencés.",
+        (
+            "Repérer les thèmes de l’historique.",
+            "Après un cours terminé, proposer le niveau suivant.",
+            "Sinon, proposer un autre cours du même niveau pour consolider.",
+        ),
+        "suite(t) = niveau terminé(t) + 1",
+        ("Rien sans historique.", "Ne fait pas découvrir de nouveaux thèmes."),
+        Progression(),
+        {"learner_level": _LEARNER_LEVEL},
+        sources=("rules.py",),
     ),
 )
 

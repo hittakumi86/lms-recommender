@@ -5,6 +5,8 @@ Usage (from ``backend/``)::
     uv run python -m app.cli create-admin
     uv run python -m app.cli create-admin --email admin@exemple.fr --name "Équipe pédagogique"
     uv run python -m app.cli seed-demo
+    uv run python -m app.cli demo-activity            # fictitious learners
+    uv run python -m app.cli demo-activity --remove
     uv run python -m app.cli cleanup-media
     uv run python -m app.cli purge-events
 
@@ -30,6 +32,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import demo_activity
 from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.errors import AppError
@@ -169,6 +172,15 @@ async def _run_seed(settings: Settings) -> list[str]:
         await database.dispose()
 
 
+async def _run_demo_activity(settings: Settings, *, remove: bool) -> str:
+    database = Database(settings)
+    try:
+        async with database.session_factory() as db:
+            return await (demo_activity.remove(db) if remove else demo_activity.create(db))
+    finally:
+        await database.dispose()
+
+
 async def _run_cleanup(settings: Settings) -> media.CleanupReport:
     database = Database(settings)
     try:
@@ -194,6 +206,10 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--email", help="defaults to ADMIN_EMAIL")
     admin.add_argument("--name", help="display name, defaults to ADMIN_DISPLAY_NAME")
     commands.add_parser("seed-demo", help="create the French demonstration catalogue")
+    activity = commands.add_parser(
+        "demo-activity", help="fictitious learners for collaborative filtering"
+    )
+    activity.add_argument("--remove", action="store_true", help="delete them")
     commands.add_parser("cleanup-media", help="remove expired uploads and orphan objects")
     commands.add_parser("purge-events", help="delete events older than EVENT_RETENTION_DAYS")
     args = parser.parse_args(argv)
@@ -218,6 +234,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "seed-demo":
         for line in asyncio.run(_run_seed(settings)):
             print(line)
+        return 0
+
+    if args.command == "demo-activity":
+        print(asyncio.run(_run_demo_activity(settings, remove=args.remove)))
         return 0
 
     email = (args.email or settings.admin_email or "").strip().lower()

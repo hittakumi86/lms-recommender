@@ -12,6 +12,11 @@ is the only entry point used by the rest of the application::
     vectors.py     Ranking in a vector space: profile vector, cosine,
                    explanations. Shared by TF-IDF, LSA and embeddings.
     mmr.py         Maximal Marginal Relevance re-ranking.
+    neighbourhood.py, ratings.py
+                   Collaborative filtering: similarities, shrinkage, deduced ratings.
+    fusion.py, engines.py, hybrids.py
+                   Hybrids: normalisation and fusion, the two engines, the combinations.
+    rules.py       Pedagogical rules: level, prerequisites, progression.
     <algorithm>.py One file per algorithm (popular.py, tfidf.py, ...).
     registry.py    Names, descriptions, formulas, parameters, sources.
     service.py     Validation, fallback, filling, timing.

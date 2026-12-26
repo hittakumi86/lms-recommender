@@ -34,6 +34,7 @@ from app.models.user import User
 from app.recommenders import semantic
 from app.recommenders.base import Context, HistoryEntry, Item, ModelUnavailable, Profile
 from app.recommenders.parameters import InvalidParameters, validate
+from app.recommenders.ratings import implicit_rating
 from app.recommenders.registry import DEFAULT_ALGORITHM, FAMILIES, REGISTRY, Spec
 from app.recommenders.service import Result, UnknownAlgorithm, recommend
 from app.recommenders.text import course_document
@@ -63,6 +64,8 @@ WEIGHTS = {"enrolled": 1.0, "completed": 2.0, "favorite": 0.5}
 RELATIONS = {"enrolled": "suivez", "completed": "avez terminé", "favorite": "avez mis en favori"}
 TRENDING_HORIZON = timedelta(days=365)
 SIMILAR_ALGORITHM = "tfidf"
+#: Families whose algorithms read the other learners' ratings.
+COMMUNITY_FAMILIES = ("collaborative", "hybrid")
 
 # --- Loading -----------------------------------------------------------------------------
 
@@ -158,12 +161,62 @@ def _history(relations: dict[str, set[str]]) -> tuple[HistoryEntry, ...]:
         if "completed" in kinds:
             weight = WEIGHTS["completed"] + (WEIGHTS["favorite"] if "favorite" in kinds else 0)
         strongest = next(k for k in ("completed", "enrolled", "favorite") if k in kinds)
-        entries.append(HistoryEntry(course_id, weight, RELATIONS[strongest]))
+        entries.append(HistoryEntry(course_id, weight, RELATIONS[strongest], "completed" in kinds))
     return tuple(entries)
 
 
 def _seed(user_id: uuid.UUID) -> int:
     return user_id.int % 2**32
+
+
+Votes = dict[tuple[uuid.UUID, str], tuple[int, int]]
+
+
+async def _feedback_votes(db: AsyncSession, user_id: uuid.UUID | None = None) -> Votes:
+    """ "Utile ?" answers counted per learner and course."""
+    query = (
+        select(
+            LessonFeedback.user_id,
+            CourseModule.course_id,
+            func.count(case((LessonFeedback.useful.is_(True), 1))),
+            func.count(case((LessonFeedback.useful.is_(False), 1))),
+        )
+        .join(Lesson, Lesson.id == LessonFeedback.lesson_id)
+        .join(CourseModule, CourseModule.id == Lesson.module_id)
+        .group_by(LessonFeedback.user_id, CourseModule.course_id)
+    )
+    if user_id is not None:
+        query = query.where(LessonFeedback.user_id == user_id)
+    return {
+        (learner, str(course)): (useful, not_useful)
+        for learner, course, useful, not_useful in (await db.execute(query)).all()
+    }
+
+
+async def load_community(db: AsyncSession, user: User | None) -> tuple[dict[str, float], ...]:
+    """The other active learners' deduced ratings, without their identity."""
+    relations: dict[uuid.UUID, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    enrolments = select(Enrollment.user_id, Enrollment.course_id, Enrollment.completed_at).join(
+        User, User.id == Enrollment.user_id
+    )
+    for learner, course, completed_at in (
+        await db.execute(enrolments.where(User.is_active.is_(True)))
+    ).all():
+        relations[learner][str(course)].add("completed" if completed_at else "enrolled")
+    favorites = select(CourseFavorite.user_id, CourseFavorite.course_id).join(
+        User, User.id == CourseFavorite.user_id
+    )
+    for learner, course in (await db.execute(favorites.where(User.is_active.is_(True)))).all():
+        relations[learner][str(course)].add("favorite")
+    votes = await _feedback_votes(db)
+    return tuple(
+        {
+            course: implicit_rating(kinds, *votes.get((learner, course), (0, 0)))
+            for course, kinds in sorted(relations[learner].items())
+        }
+        for learner in sorted(relations)
+        if user is None or learner != user.id
+    )
 
 
 async def load_profile(db: AsyncSession, user: User) -> Profile:
@@ -184,7 +237,12 @@ async def load_profile(db: AsyncSession, user: User) -> Profile:
     ):
         relations[str(course_id)].add("favorite")
     owned = {str(i) for i in await db.scalars(select(Course.id).where(Course.owner_id == user.id))}
+    votes = await _feedback_votes(db, user.id)
     return Profile(
+        ratings=tuple(
+            (course, implicit_rating(kinds, *votes.get((user.id, course), (0, 0))))
+            for course, kinds in sorted(relations.items())
+        ),
         interests=tuple(user.interests),
         history=_history(relations),
         exclude=frozenset(enrolled | owned),
@@ -277,7 +335,12 @@ async def for_learner(
 ) -> RecommendationList:
     now = utcnow()
     config = await get_config(db)
-    context = Context(await load_items(db, now), await load_profile(db, user), now)
+    community: tuple[dict[str, float], ...] = ()
+    if REGISTRY[config.algorithm].family in COMMUNITY_FAMILIES:
+        community = await load_community(db, user)
+    context = Context(
+        await load_items(db, now), await load_profile(db, user), now, community=community
+    )
     result = await _run(
         context, config.algorithm, limit=limit, parameters=config.parameters, fill=True
     )
@@ -434,6 +497,7 @@ def _preview_profile(request: PreviewRequest, known: Iterable[str]) -> Profile:
         interests=tuple(request.interests),
         history=_history(relations),
         exclude=frozenset(excluded),
+        ratings=tuple((key, implicit_rating(kinds)) for key, kinds in sorted(relations.items())),
     )
 
 
@@ -441,7 +505,14 @@ async def preview(db: AsyncSession, algorithm: str, request: PreviewRequest) -> 
     spec = _spec(algorithm)
     now = utcnow()
     items = await load_items(db, now)
-    context = Context(items, _preview_profile(request, (item.id for item in items)), now)
+    # The composed learner is nobody: compare them with every real learner.
+    community = await load_community(db, None) if spec.family in COMMUNITY_FAMILIES else ()
+    context = Context(
+        items,
+        _preview_profile(request, (item.id for item in items)),
+        now,
+        community=community,
+    )
     result = await _run(
         context, spec.id, limit=request.limit, parameters=request.parameters, fill=request.fill
     )

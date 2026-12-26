@@ -66,6 +66,14 @@ export const DETAIL_LABELS: Record<string, string> = {
   semantic: "Score sémantique (embeddings)",
   recent_enrolments: "Inscriptions récentes",
   answers: "Nombre d’avis",
+  content_part: "Score du contenu",
+  cf_part: "Score collaboratif",
+  popularity_part: "Score de popularité",
+  level_fit: "Adéquation du niveau",
+  interest_match: "Intérêt reconnu",
+  same_topic: "Thème déjà suivi",
+  neighbours: "Voisins retenus",
+  user_mean: "Note moyenne du profil",
 };
 
 /** 0.123456 -> "0,123"; integers stay integers. */

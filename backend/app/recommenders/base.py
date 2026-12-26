@@ -51,6 +51,7 @@ class HistoryEntry:
     weight: float
     #: French phrase completing "… que vous ___": "suivez", "avez terminé"…
     relation: str = "suivez"
+    completed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +65,8 @@ class Profile:
     level: str | None = None
     #: Per-learner seed for the random baseline (stable across visits).
     seed: int = 0
+    #: The learner's deduced ratings, ``(course_id, 1..5)`` (collaborative methods).
+    ratings: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -71,6 +74,8 @@ class Context:
     items: tuple[Item, ...]
     profile: Profile
     now: datetime
+    #: Ratings of the *other* learners, one anonymous mapping each.
+    community: tuple[Mapping[str, float], ...] = ()
 
     def __post_init__(self) -> None:
         ids = [item.id for item in self.items]
