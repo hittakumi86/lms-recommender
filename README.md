@@ -14,7 +14,8 @@ systems (content-based, collaborative, rule-based and hybrid).
 ```
 .
 ├── backend/        FastAPI application (uv project)                 [step 1]
-│   └── app/recommenders/   recommendation algorithms     [steps 9-10]├── frontend/       React + TypeScript + Vite application            [step 5]
+│   └── app/recommenders/   recommendation algorithms     [steps 9-10]
+├── frontend/       React + TypeScript + Vite application            [step 5]
 ├── scripts/        developer utilities (environment check, storage check)
 ├── docs/           developer guides
 ├── report/         LaTeX technical report (one standalone file per part)
