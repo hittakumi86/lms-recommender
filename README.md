@@ -96,5 +96,3 @@ credentials to `MINIO_ROOT_*` and creates the backend's own key.
 | 8 | Studio and administration (authoring, quizzes, accounts, dashboards) | done |
 | 9 | Recommender systems I (baselines, content-based) | done |
 | 10 | Recommender systems II (collaborative, rules, hybrids) | done |
-| 11 | Offline evaluation | |
-| 12 | Hardening, deployment, final report | |
