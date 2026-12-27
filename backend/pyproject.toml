@@ -18,12 +18,12 @@ dependencies = [
     "boto3>=1.44.13",
     "numpy>=2.3",
     "scikit-learn>=1.7",
+    "httpx>=0.28",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.4",
-    "httpx>=0.28",
     "ruff>=0.14",
     "mypy>=1.18",
     "boto3-stubs[s3]>=1.44.13",

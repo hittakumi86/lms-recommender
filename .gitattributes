@@ -1,0 +1,4 @@
+# Demonstration files: never convert line endings in them
+*.mp4 binary
+*.pdf binary
+*.sh text eol=lf

@@ -1,0 +1,331 @@
+[
+  {
+    "titre": "Filtrage collaboratif : recommander grâce aux autres",
+    "resume": "Recommander des cours à partir des comportements d’apprenants semblables.",
+    "description": "Matrice utilisateur-item, voisins les plus proches et factorisation : les bases de la recommandation collaborative, comparée à la recommandation à base de contenu.",
+    "theme": "Intelligence artificielle",
+    "niveau": "intermediate",
+    "tags": [
+      "recommandation",
+      "filtrage collaboratif",
+      "apprentissage automatique",
+      "python"
+    ],
+    "module": "Recommander avec les interactions",
+    "lecons": [
+      {
+        "titre": "La matrice utilisateur-item",
+        "points": [
+          "Une ligne par apprenant, une colonne par cours",
+          "Une case vaut une note, un clic ou une inscription",
+          "La plupart des cases sont vides",
+          "Recommander, c’est prédire les cases manquantes"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-01.mp4"
+      },
+      {
+        "titre": "Les plus proches voisins",
+        "points": [
+          "Chercher les apprenants aux goûts semblables",
+          "Mesurer la proximité avec la similarité cosinus",
+          "Proposer ce que les voisins ont apprécié",
+          "Limite : le démarrage à froid d’un nouvel inscrit"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-02.mp4"
+      }
+    ],
+    "pdf": "fiche-01.pdf"
+  },
+  {
+    "titre": "Recommandation à base de contenu avec TF-IDF",
+    "resume": "Transformer les descriptions de cours en vecteurs pour trouver les cours similaires.",
+    "description": "Nettoyage du texte, pondération TF-IDF, similarité cosinus et profil de l’apprenant : un système de recommandation à base de contenu pas à pas.",
+    "theme": "Intelligence artificielle",
+    "niveau": "intermediate",
+    "tags": [
+      "recommandation",
+      "tf-idf",
+      "traitement du langage",
+      "python"
+    ],
+    "module": "Recommander avec le contenu",
+    "lecons": [
+      {
+        "titre": "Du cours au vecteur TF-IDF",
+        "points": [
+          "Réunir titre, thème, mots-clés et résumé",
+          "Retirer les mots vides comme « le » ou « de »",
+          "Un mot fréquent ici et rare ailleurs pèse lourd",
+          "Chaque cours devient un vecteur"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-03.mp4"
+      },
+      {
+        "titre": "Similarité cosinus et profil",
+        "points": [
+          "L’angle entre deux vecteurs mesure leur proximité",
+          "Le profil résume les cours suivis par l’apprenant",
+          "On classe les autres cours par similarité",
+          "Avantage : aucun besoin des autres utilisateurs"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-04.mp4"
+      }
+    ],
+    "pdf": "fiche-02.pdf"
+  },
+  {
+    "titre": "Traitement du langage : du texte aux vecteurs",
+    "resume": "Découper, nettoyer et représenter du texte pour l’analyser en Python.",
+    "description": "Tokenisation, mots vides, sac de mots et plongements (embeddings) : préparer du texte pour la recherche, la classification et la recommandation.",
+    "theme": "Intelligence artificielle",
+    "niveau": "advanced",
+    "tags": [
+      "traitement du langage",
+      "embeddings",
+      "apprentissage automatique",
+      "python"
+    ],
+    "module": "Représenter le texte",
+    "lecons": [
+      {
+        "titre": "Tokenisation et nettoyage",
+        "points": [
+          "Découper une phrase en mots ou en sous-mots",
+          "Mettre en minuscules et gérer les accents",
+          "Retirer les mots qui n’apportent pas de sens",
+          "Un bon nettoyage améliore tous les modèles"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-05.mp4"
+      },
+      {
+        "titre": "Les plongements de phrases",
+        "points": [
+          "Un modèle transforme une phrase en vecteur dense",
+          "Deux phrases de sens proche ont des vecteurs proches",
+          "« IA » et « intelligence artificielle » se rapprochent",
+          "La bibliothèque Sentence Transformers aide à le faire"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-06.mp4"
+      }
+    ],
+    "pdf": "fiche-03.pdf"
+  },
+  {
+    "titre": "Docker : lancer ses services dans des conteneurs",
+    "resume": "Images, conteneurs, volumes et Docker Compose pour un environnement reproductible.",
+    "description": "Comprendre Docker et Docker Compose pour démarrer une base de données et un stockage objet en une commande, sous Linux ou WSL.",
+    "theme": "Systèmes",
+    "niveau": "beginner",
+    "tags": [
+      "docker",
+      "conteneurs",
+      "linux",
+      "devops"
+    ],
+    "module": "Premiers conteneurs",
+    "lecons": [
+      {
+        "titre": "Images et conteneurs",
+        "points": [
+          "Une image est un modèle d’application prêt à lancer",
+          "Un conteneur est une instance de cette image",
+          "docker run démarre un conteneur",
+          "Il est isolé du reste de la machine"
+        ],
+        "code": "docker run --rm hello-world",
+        "minutes": 3,
+        "video": "video-07.mp4"
+      },
+      {
+        "titre": "Volumes et Docker Compose",
+        "points": [
+          "Un volume conserve les données après l’arrêt",
+          "compose.yaml décrit plusieurs services",
+          "Une seule commande les démarre tous",
+          "down -v supprime aussi les volumes : prudence"
+        ],
+        "code": "docker compose up -d",
+        "minutes": 3,
+        "video": "video-08.mp4"
+      }
+    ],
+    "pdf": "fiche-04.pdf"
+  },
+  {
+    "titre": "Stockage objet avec MinIO et l’API S3",
+    "resume": "Stocker des vidéos et des PDF dans MinIO et les diffuser avec des liens signés.",
+    "description": "Buckets, clés, URL présignées et politiques d’accès : gérer les fichiers d’une application web avec MinIO, compatible S3, dans un volume Docker.",
+    "theme": "Développement web",
+    "niveau": "intermediate",
+    "tags": [
+      "minio",
+      "s3",
+      "docker",
+      "api",
+      "web"
+    ],
+    "module": "Fichiers et stockage objet",
+    "lecons": [
+      {
+        "titre": "Buckets et objets",
+        "points": [
+          "Un bucket est un conteneur d’objets",
+          "Chaque objet a une clé, un contenu et un type",
+          "Les « dossiers » sont une partie de la clé",
+          "Les données vivent dans un volume Docker"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-09.mp4"
+      },
+      {
+        "titre": "Les URL présignées",
+        "points": [
+          "Le serveur signe un lien à durée limitée",
+          "Le navigateur envoie la vidéo directement à MinIO",
+          "L’API vérifie ensuite le fichier reçu",
+          "La lecture utilise aussi un lien signé"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-10.mp4"
+      }
+    ],
+    "pdf": "fiche-05.pdf"
+  },
+  {
+    "titre": "Git et GitHub : versionner son projet",
+    "resume": "Commits, branches, dépôts distants et forks pour travailler sans perdre son code.",
+    "description": "Enregistrer son travail avec Git, publier sur GitHub, récupérer les nouveautés d’un autre dépôt et comprendre la différence entre clone et fork.",
+    "theme": "Programmation",
+    "niveau": "beginner",
+    "tags": [
+      "git",
+      "github",
+      "programmation",
+      "collaboration"
+    ],
+    "module": "Versionner son code",
+    "lecons": [
+      {
+        "titre": "Enregistrer avec des commits",
+        "points": [
+          "Un commit est une photo du projet",
+          "git add prépare les fichiers",
+          "git commit enregistre avec un message",
+          "L’historique permet de revenir en arrière"
+        ],
+        "code": "git add . && git commit -m \"Mise à jour\"",
+        "minutes": 3,
+        "video": "video-11.mp4"
+      },
+      {
+        "titre": "Dépôts distants et forks",
+        "points": [
+          "clone copie un dépôt sur votre machine",
+          "push envoie vos commits vers GitHub",
+          "Un fork reste lié au dépôt d’origine",
+          "pull récupère les nouveautés"
+        ],
+        "code": "git push -u origin main",
+        "minutes": 3,
+        "video": "video-12.mp4"
+      }
+    ],
+    "pdf": "fiche-06.pdf"
+  },
+  {
+    "titre": "Nettoyer des données avec pandas",
+    "resume": "Charger un fichier CSV, traiter les valeurs manquantes et préparer un jeu de données.",
+    "description": "Lire, explorer et nettoyer des données tabulaires avec pandas avant l’analyse ou l’apprentissage automatique.",
+    "theme": "Science des données",
+    "niveau": "beginner",
+    "tags": [
+      "python",
+      "pandas",
+      "données",
+      "nettoyage"
+    ],
+    "module": "Préparer ses données",
+    "lecons": [
+      {
+        "titre": "Charger et explorer",
+        "points": [
+          "read_csv charge un fichier dans un DataFrame",
+          "head affiche les premières lignes",
+          "info montre les types et les valeurs absentes",
+          "describe résume les colonnes numériques"
+        ],
+        "code": "df = pd.read_csv(\"notes.csv\")",
+        "minutes": 3,
+        "video": "video-13.mp4"
+      },
+      {
+        "titre": "Valeurs manquantes et doublons",
+        "points": [
+          "isna repère les valeurs absentes",
+          "fillna les remplace, dropna les retire",
+          "drop_duplicates enlève les lignes répétées",
+          "Toujours noter les choix de nettoyage"
+        ],
+        "code": "df = df.drop_duplicates()",
+        "minutes": 3,
+        "video": "video-14.mp4"
+      }
+    ],
+    "pdf": "fiche-07.pdf"
+  },
+  {
+    "titre": "MongoDB : une base de données orientée documents",
+    "resume": "Collections, documents et requêtes pour stocker des données souples.",
+    "description": "Découvrir le NoSQL avec MongoDB : documents JSON, requêtes, index et réplication, en comparaison avec les bases SQL.",
+    "theme": "Bases de données",
+    "niveau": "intermediate",
+    "tags": [
+      "mongodb",
+      "nosql",
+      "bases de données",
+      "requêtes"
+    ],
+    "module": "Le modèle document",
+    "lecons": [
+      {
+        "titre": "Documents et collections",
+        "points": [
+          "Un document ressemble à un objet JSON",
+          "Une collection regroupe des documents",
+          "Le schéma peut varier d’un document à l’autre",
+          "find sélectionne les documents voulus"
+        ],
+        "code": "db.cours.find({ niveau: \"débutant\" })",
+        "minutes": 3,
+        "video": "video-15.mp4"
+      },
+      {
+        "titre": "Index et réplication",
+        "points": [
+          "Un index accélère les recherches",
+          "Un replica set garde plusieurs copies",
+          "Le primaire reçoit les écritures",
+          "Si le primaire tombe, un autre prend le relais"
+        ],
+        "code": null,
+        "minutes": 3,
+        "video": "video-16.mp4"
+      }
+    ],
+    "pdf": "fiche-08.pdf"
+  }
+]

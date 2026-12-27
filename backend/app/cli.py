@@ -5,6 +5,7 @@ Usage (from ``backend/``)::
     uv run python -m app.cli create-admin
     uv run python -m app.cli create-admin --email admin@exemple.fr --name "Équipe pédagogique"
     uv run python -m app.cli seed-demo
+    uv run python -m app.cli demo-content             # everything a visitor needs
     uv run python -m app.cli demo-activity            # fictitious learners
     uv run python -m app.cli demo-activity --remove
     uv run python -m app.cli cleanup-media
@@ -28,11 +29,11 @@ import secrets
 import sys
 from collections.abc import Callable
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import demo_activity
+from app import demo_activity, demo_media
 from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.errors import AppError
@@ -172,6 +173,36 @@ async def _run_seed(settings: Settings) -> list[str]:
         await database.dispose()
 
 
+async def _wait_for_storage(storage: S3Storage, *, attempts: int = 30) -> None:
+    """MinIO and its setup container need a few seconds after `make up`."""
+    for attempt in range(attempts):
+        try:
+            await storage.check()
+            return
+        except StorageError:
+            if attempt == attempts - 1:
+                raise
+            await asyncio.sleep(2)
+
+
+async def _run_demo_content(settings: Settings) -> list[str]:
+    """Catalogue, videos, PDF sheets and fictitious learners, in that order."""
+    database = Database(settings)
+    storage = S3Storage(settings)
+    try:
+        await _wait_for_storage(storage)
+        async with database.session_factory() as db:
+            report = await seed_demo(db)
+            await db.commit()
+            instructor = await users.get_by_email(db, DEMO_INSTRUCTOR_EMAIL)
+            assert instructor is not None  # noqa: S101 (seed_demo just created her)
+            report += await demo_media.create(db, storage, settings, instructor)
+            report.append(await demo_activity.create(db))
+            return report
+    finally:
+        await database.dispose()
+
+
 async def _run_demo_activity(settings: Settings, *, remove: bool) -> str:
     database = Database(settings)
     try:
@@ -206,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--email", help="defaults to ADMIN_EMAIL")
     admin.add_argument("--name", help="display name, defaults to ADMIN_DISPLAY_NAME")
     commands.add_parser("seed-demo", help="create the French demonstration catalogue")
+    commands.add_parser("demo-content", help="courses, videos, PDFs and fictitious learners")
     activity = commands.add_parser(
         "demo-activity", help="fictitious learners for collaborative filtering"
     )
@@ -236,6 +268,15 @@ def main(argv: list[str] | None = None) -> int:
             print(line)
         return 0
 
+    if args.command == "demo-content":
+        try:
+            lines = asyncio.run(_run_demo_content(settings))
+        except StorageError as error:
+            print(f"Storage unreachable: {error}")
+            return 1
+        print("\n".join(lines))
+        return 0
+
     if args.command == "demo-activity":
         print(asyncio.run(_run_demo_activity(settings, remove=args.remove)))
         return 0
@@ -243,6 +284,11 @@ def main(argv: list[str] | None = None) -> int:
     email = (args.email or settings.admin_email or "").strip().lower()
     if not email:
         parser.error("no e-mail: pass --email or set ADMIN_EMAIL in .env")
+    try:  # the sign-in form refuses anything else
+        TypeAdapter(EmailStr).validate_python(email)
+    except ValidationError:
+        print(f"Refused: {email} is not a valid e-mail address.")
+        return 1
     name = args.name or settings.admin_display_name
     try:
         report = asyncio.run(_run_create_admin(settings, email=email, name=name))

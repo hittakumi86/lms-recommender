@@ -1140,6 +1140,7 @@ dependencies = [
     { name = "boto3" },
     { name = "email-validator" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "numpy" },
     { name = "psycopg", extra = ["binary"] },
@@ -1153,7 +1154,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "boto3-stubs", extra = ["s3"] },
-    { name = "httpx" },
     { name = "moto", extra = ["server"] },
     { name = "mypy" },
     { name = "pytest" },
@@ -1167,6 +1167,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.44.13" },
     { name = "email-validator", specifier = ">=2.2" },
     { name = "fastapi", specifier = ">=0.120" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "numpy", specifier = ">=2.3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
@@ -1180,7 +1181,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3-stubs", extras = ["s3"], specifier = ">=1.44.13" },
-    { name = "httpx", specifier = ">=0.28" },
     { name = "moto", extras = ["server"], specifier = ">=5.2.6" },
     { name = "mypy", specifier = ">=1.18" },
     { name = "pytest", specifier = ">=8.4" },

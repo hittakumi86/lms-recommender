@@ -2,7 +2,7 @@
 # Every target is a plain command that you can also type yourself.
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor up down ps logs storage-setup storage-check reset-data \
+.PHONY: demo demo-content start help doctor up down ps logs storage-setup storage-check reset-data \
         install install-semantic api migrate migration admin seed media-cleanup events-purge db-shell test lint format check \
         web-install web web-build web-test web-lint web-format check-all
 
@@ -67,6 +67,15 @@ admin: ## Create (or promote) the administrator from ADMIN_EMAIL in .env
 
 seed: ## Load the French demonstration catalogue (idempotent)
 	$(BACKEND) uv run python -m app.cli seed-demo
+
+demo: ## Prepare everything to try the project, then create your administrator
+	@bash scripts/demo_setup.sh
+
+demo-content: ## Courses, videos, PDF sheets and fictitious learners (idempotent)
+	$(BACKEND) uv run python -m app.cli demo-content
+
+start: ## API and web app in one terminal (Ctrl+C stops both)
+	@bash scripts/start.sh
 
 media-cleanup: ## Remove expired uploads and orphan files from MinIO
 	$(BACKEND) uv run python -m app.cli cleanup-media

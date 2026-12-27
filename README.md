@@ -9,6 +9,78 @@ systems (content-based, collaborative, rule-based and hybrid).
 > The user interface is entirely in French. Code, API, database and
 > technical documentation are in English.
 
+## Tester le projet (guide pas à pas)
+
+Tout le contenu est dans le dépôt : une seule commande recrée sur votre
+machine les cours, les vidéos, les PDF et les apprenants fictifs, puis vous
+demande de créer **votre propre compte administrateur**.
+
+### 1. Prérequis (une seule fois)
+
+Windows 11 avec WSL 2 (Ubuntu) et Docker Desktop. Ouvrez Docker Desktop, puis
+*Settings → Resources → WSL integration* et activez Ubuntu. Dans le terminal
+**Ubuntu** :
+
+```sh
+sudo apt update && sudo apt install -y git make curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+exec $SHELL
+nvm install --lts
+```
+
+Explications détaillées : [docs/setup-wsl.md](docs/setup-wsl.md).
+
+### 2. Installer le projet
+
+```sh
+mkdir -p ~/projects && cd ~/projects
+git clone https://github.com/hittakumi86/lms-recommender.git
+cd lms-recommender
+make demo
+```
+
+La première fois, comptez quelques minutes (téléchargement des images Docker
+et des dépendances). À la fin, saisissez votre e-mail (ou Entrée pour garder
+`admin@example.com`) et un mot de passe d'au moins 10 caractères avec une
+lettre et un chiffre.
+
+### 3. Lancer et se connecter
+
+```sh
+make start          # API + application ; Ctrl+C pour arrêter
+```
+
+Ouvrez <http://localhost:5173> et connectez-vous avec le compte que vous venez
+de créer.
+
+### 4. Ce que vous trouverez
+
+| Contenu | Détail | Où le voir |
+|---|---|---|
+| 22 cours publiés (et 1 brouillon) | 14 cours en texte, 8 cours avec vidéos et PDF | *Catalogue* et *Studio* |
+| 16 vidéos | 2 par cours, stockées dans MinIO | les 8 cours avec vidéos |
+| 8 PDF | une fiche de révision par cours | dernière leçon de ces cours |
+| 40 apprenants fictifs | inscriptions, cours terminés, favoris | *Administration → Gérer les utilisateurs* |
+| 24 algorithmes de recommandation | basés sur le contenu, collaboratifs, règles, hybrides | *Administration → Algorithmes de recommandation* |
+
+Les apprenants fictifs servent à faire fonctionner le filtrage collaboratif :
+leurs choix sont inventés et personne ne connaît leur mot de passe.
+
+Facultatif, pour les 3 algorithmes à base d'*embeddings* (environ 670 Mo à
+télécharger) : `make install-semantic`, relancez `make start`, puis cliquez sur
+*Préparer le modèle* dans le laboratoire.
+
+### 5. Ensuite
+
+| Besoin | Commande ou solution |
+|---|---|
+| Relancer un autre jour | ouvrir Docker Desktop, puis `make start` |
+| Arrêter les services | `make down` (les données sont conservées) |
+| Tout effacer et recommencer | `make reset-data`, puis `make demo` |
+| Mot de passe oublié | « Mot de passe oublié » : l'e-mail arrive dans <http://localhost:8025> |
+| `port is already allocated` sur 5432 | dans `.env`, mettre `POSTGRES_PORT=5433`, puis `make demo` |
+
 ## Repository layout
 
 ```
@@ -17,13 +89,14 @@ systems (content-based, collaborative, rule-based and hybrid).
 │   └── app/recommenders/   recommendation algorithms     [steps 9-10]
 ├── frontend/       React + TypeScript + Vite application            [step 5]
 ├── scripts/        developer utilities (environment check, storage check)
+├── demo/           demonstration courses, videos and PDF sheets
 ├── docs/           developer guides
 ├── report/         LaTeX technical report (one standalone file per part)
 ├── compose.yaml    local infrastructure: PostgreSQL, MinIO, Mailpit
 └── Makefile        short aliases for common commands
 ```
 
-## Quick start
+## Quick start (development)
 
 Prerequisites: Windows 11 with WSL 2 (Ubuntu), Docker Desktop with WSL
 integration, `uv`, Node.js 22+. See **[docs/setup-wsl.md](docs/setup-wsl.md)**.
@@ -37,6 +110,7 @@ make install             # Python dependencies (uv sync)
 make migrate             # create/upgrade the database schema
 make admin               # create the first administrator (ADMIN_EMAIL)
 make seed                # optional: French demonstration catalogue
+make demo-content        # optional: + videos, PDFs and fictitious learners
 make api                 # API on http://localhost:8000/api/docs
 make web-install         # frontend dependencies (npm ci), once
 make web                 # in a second terminal: http://localhost:5173
